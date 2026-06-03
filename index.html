@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎀 PlotPuff</title>
+<style>
+/* ============ CSS 变量（普通模式） ============ */
+:root {
+  --bg: #f5f5f5;
+  --sidebar-bg: #ffffff;
+  --sidebar-border: #e0e0e0;
+  --text: #444;
+  --text-secondary: #888;
+  --btn-bg: #6c8cbf;
+  --btn-hover: #5a7ab5;
+  --btn-text: #fff;
+  --input-bg: #fafafa;
+  --input-border: #d0d0d0;
+  --card-bg: #fafafa;
+  --card-border: #e8e8e8;
+  --card-shadow: rgba(0,0,0,0.06);
+  --accent: #6c8cbf;
+  --canvas-bg: #f0f0f0;
+  --grid-color: rgba(180,180,180,0.25);
+  --axis-color: #999;
+  --radius: 10px;
+  --btn-radius: 8px;
+  --font: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --float-vis: hidden;
+  --star-cursor: default;
+}
+
+/* 小熊主题变量 */
+body.cute {
+  --bg: #FFF9E8;
+  --sidebar-bg: rgba(255,253,245,0.8);
+  --sidebar-border: #F0E0C0;
+  --text: #6B4C3A;
+  --text-secondary: #9B7B5C;
+  --btn-bg: #FFD93D;
+  --btn-hover: #FFC107;
+  --btn-text: #6B4C3A;
+  --input-bg: #FFFDF5;
+  --input-border: #F0E0C0;
+  --card-bg: rgba(255,253,245,0.9);
+  --card-border: #F0E0C0;
+  --card-shadow: rgba(139,90,43,0.12);
+  --accent: #FFD93D;
+  --canvas-bg: #FFF9E8;
+  --grid-color: rgba(240,224,192,0.3);
+  --axis-color: #C4A882;
+  --radius: 30px;
+  --btn-radius: 30px;
+  --font: 'Comic Neue', 'Poppins', '圆体', 'Segoe UI Emoji', cursive, sans-serif;
+  --float-vis: visible;
+  --star-cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><text y='18' font-size='16'>🍯</text></svg>") 12 12, pointer;
+}
+
+/* ============ 全局 ============ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  height: 100vh;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 可爱模式下所有交互元素用小星星光标 */
+body.cute button, body.cute input, body.cute select,
+body.cute .curve-card, body.cute .example-card, body.cute .cat-helper,
+body.cute .func-btn, body.cute .hamburger {
+  cursor: var(--star-cursor);
+}
+
+/* ============ 飘浮装饰（可爱模式可见） ============ */
+.float-decor {
+  position: fixed;
+  font-size: 2rem;
+  pointer-events: none;
+  z-index: 1000;
+  visibility: var(--float-vis);
+  animation: floatAround var(--dur) ease-in-out infinite;
+  animation-delay: var(--delay);
+  opacity: 0.7;
+}
+@keyframes floatAround {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  25% { transform: translate(var(--dx1), var(--dy1)) rotate(15deg) scale(1.15); }
+  50% { transform: translate(var(--dx2), var(--dy2)) rotate(-10deg) scale(0.9); }
+  75% { transform: translate(var(--dx3), var(--dy3)) rotate(8deg) scale(1.1); }
+}
+
+/* ============ 布局 ============ */
+.app-container {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+}
+
+/* 侧边栏 */
+.sidebar {
+  width: 300px;
+  min-width: 300px;
+  background: var(--sidebar-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-right: 2px solid var(--sidebar-border);
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-shadow: 2px 0 20px rgba(0,0,0,0.04);
+}
+body.cute .sidebar { box-shadow: 2px 0 20px var(--card-shadow); }
+
+.sidebar-inner { padding: 14px 14px 20px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+
+/* 汉堡菜单 */
+.hamburger {
+  position: fixed;
+  top: 12px; left: 12px;
+  z-index: 200;
+  width: 44px; height: 44px;
+  background: var(--sidebar-bg);
+  backdrop-filter: blur(8px);
+  border: 2px solid var(--sidebar-border);
+  border-radius: 50%;
+  font-size: 1.3rem;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  transition: all 0.2s;
+}
+.hamburger:hover { background: var(--btn-bg); color: var(--btn-text); transform: scale(1.1); }
+body.cute .hamburger:hover { background: #FFD93D; color: #6B4C3A; }
+
+@media (max-width: 768px) {
+  .sidebar { position: fixed; left: 0; top: 0; height: 100%; transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .hamburger { display: flex; }
+}
+
+/* ============ 标题行 ============ */
+.sidebar-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--text);
+  padding-bottom: 8px;
+  border-bottom: 2px dashed var(--sidebar-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.sidebar-title .icon { font-size: 1.3rem; }
+
+/* 主题切换小按钮 */
+.theme-toggle {
+  position: absolute;
+  top: 12px; right: 12px;
+  z-index: 150;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--sidebar-border);
+  background: var(--sidebar-bg);
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.theme-toggle:hover { transform: scale(1.15) rotate(20deg); }
+
+/* ============ 模式切换 ============ */
+.mode-switch {
+  display: flex;
+  background: var(--bg);
+  border-radius: var(--radius);
+  padding: 4px;
+  gap: 4px;
+}
+.mode-btn {
+  flex: 1;
+  padding: 9px 0;
+  border: none;
+  border-radius: calc(var(--radius) - 4px);
+  background: transparent;
+  font-size: 0.85rem;
+  font-family: inherit;
+  color: var(--text-secondary);
+  transition: all 0.3s;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mode-btn.active {
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  box-shadow: 0 3px 12px rgba(0,0,0,0.15);
+  transform: translateY(-1px);
+}
+body.cute .mode-btn.active {
+  box-shadow: 0 3px 12px rgba(255,217,61,0.5);
+}
+.mode-btn:hover:not(.active) { opacity: 0.8; }
+
+/* ============ 通用按钮 ============ */
+.btn {
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  border: none;
+  border-radius: var(--btn-radius);
+  padding: 10px 18px;
+  font-size: 0.85rem;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+}
+.btn:hover {
+  background: var(--btn-hover);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+}
+body.cute .btn:hover {
+  transform: translateY(-3px);
+}
+.btn:active { transform: translateY(0); }
+.btn-sm {
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  border-radius: calc(var(--btn-radius) - 6px);
+}
+.btn-outline {
+  background: transparent;
+  border: 2px solid var(--btn-bg);
+  color: var(--btn-bg);
+  box-shadow: none;
+}
+.btn-outline:hover { background: var(--btn-bg); color: var(--btn-text); }
+.btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-full { width: 100%; }
+
+/* ============ 输入框 ============ */
+.input-field {
+  background: var(--input-bg);
+  border: 2px solid var(--input-border);
+  border-radius: calc(var(--radius) - 6px);
+  padding: 7px 12px;
+  font-size: 0.83rem;
+  font-family: inherit;
+  color: var(--text);
+  outline: none;
+  transition: all 0.2s;
+  width: 100%;
+}
+.input-field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,140,191,0.15); }
+body.cute .input-field:focus { box-shadow: 0 0 0 3px rgba(255,183,197,0.2); }
+.input-field.invalid { border-color: #ff6b6b !important; box-shadow: 0 0 0 3px rgba(255,107,107,0.2) !important; }
+
+/* ============ 滑块 ============ */
+.slider-group { display: flex; flex-direction: column; gap: 5px; }
+.slider-row { display: flex; align-items: center; gap: 8px; }
+.slider-label { font-weight: 700; font-size: 0.85rem; width: 16px; text-align: center; }
+.slider-row input[type="range"] {
+  flex: 1; -webkit-appearance: none; height: 6px;
+  border-radius: 3px; background: var(--input-border); outline: none;
+}
+body.cute .slider-row input[type="range"] {
+  background: linear-gradient(90deg, #F0E0C0, #FFD93D);
+}
+.slider-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 20px; height: 20px;
+  border-radius: 50%; background: var(--btn-bg);
+  cursor: pointer; border: 2px solid #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.slider-val {
+  font-size: 0.72rem; font-weight: 600; width: 36px;
+  text-align: center; color: var(--text-secondary);
+}
+
+/* ============ 曲线/曲面卡片 ============ */
+.section-label {
+  font-size: 0.75rem; font-weight: 700; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px;
+}
+.curve-list { display: flex; flex-direction: column; gap: 6px; }
+.curve-card {
+  background: var(--card-bg);
+  border: 2px solid var(--card-border);
+  border-radius: calc(var(--radius) - 6px);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: all 0.3s;
+  box-shadow: 0 3px 12px var(--card-shadow);
+  cursor: pointer;
+}
+.curve-card:hover { border-color: var(--accent); box-shadow: 0 5px 18px var(--card-shadow); }
+body.cute .curve-card:hover { transform: translateY(-2px); }
+.curve-card.selected { border-color: var(--accent); background: rgba(108,140,191,0.04); }
+body.cute .curve-card.selected { border-color: #FFD93D; background: #FFF9E8; }
+.curve-card-row { display: flex; align-items: center; gap: 6px; }
+.curve-card-row .input-field { flex: 1; font-size: 0.78rem; padding: 5px 8px; }
+.curve-card-row input[type="color"] {
+  width: 26px; height: 26px; border: 2px solid var(--card-border);
+  border-radius: 50%; padding: 0; background: transparent; cursor: pointer;
+}
+.curve-card-row input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.curve-card-row input[type="color"]::-webkit-color-swatch { border-radius: 50%; border: none; }
+.icon-btn {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 2px solid var(--card-border); background: var(--input-bg);
+  font-size: 0.8rem; display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; cursor: pointer; padding: 0; line-height: 1;
+}
+.icon-btn:hover { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-text); transform: scale(1.15); }
+.icon-btn.active { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-text); }
+
+.add-btn {
+  width: 100%; padding: 9px; border: 2px dashed var(--accent);
+  border-radius: calc(var(--radius) - 6px); background: transparent;
+  color: var(--accent); font-size: 0.82rem; font-family: inherit;
+  font-weight: 600; cursor: pointer; transition: all 0.25s;
+}
+.add-btn:hover { background: rgba(108,140,191,0.06); }
+body.cute .add-btn:hover { transform: translateY(-2px); }
+.add-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.empty-state {
+  text-align: center; padding: 18px 10px; color: var(--text-secondary); font-size: 0.82rem;
+}
+.empty-state .emoji { font-size: 2rem; display: block; margin-bottom: 4px; }
+
+/* ============ 数学符号/函数按钮行 ============ */
+.func-btn-row {
+  display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+}
+.func-btn {
+  padding: 4px 9px; border: 1.5px solid var(--input-border);
+  border-radius: calc(var(--radius) - 6px); background: var(--input-bg);
+  font-size: 0.72rem; font-family: 'Consolas', 'Courier New', monospace;
+  color: var(--text); cursor: pointer; transition: all 0.2s;
+}
+.func-btn:hover { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); }
+.func-sep {
+  width: 1px; height: 18px; background: var(--input-border);
+  margin: 0 3px; flex-shrink: 0; border-radius: 1px;
+}
+
+
+
+/* ============ 示例卡片网格 ============ */
+.example-cards {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+}
+.example-card {
+  background: var(--card-bg);
+  border: 2px solid var(--card-border);
+  border-radius: calc(var(--radius) - 6px);
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: all 0.25s;
+  box-shadow: 0 2px 8px var(--card-shadow);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.example-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 4px 16px var(--card-shadow);
+}
+body.cute .example-card:hover { transform: translateY(-2px); }
+.example-card .ex-icon { font-size: 1.3rem; }
+.example-card .ex-name { font-size: 0.68rem; font-weight: 600; color: var(--text); }
+.example-card .ex-expr {
+  font-size: 0.65rem; font-family: 'Consolas', 'Courier New', monospace;
+  color: var(--text-secondary);
+}
+
+/* ============ Canvas区域 ============ */
+.canvas-area {
+  flex: 1; position: relative;
+  background: var(--canvas-bg);
+  overflow: hidden;
+}
+body.cute .canvas-area {
+  background: radial-gradient(ellipse at center, #FFFDF5 0%, #FFF9E8 100%);
+}
+.canvas-area canvas { display: block; position: absolute; top: 0; left: 0; }
+
+.coord-hint {
+  position: absolute; bottom: 10px; right: 14px;
+  font-size: 0.68rem; color: var(--text-secondary); pointer-events: none;
+}
+
+/* ============ 右下角卡通助手 ============ */
+.cat-helper {
+  position: fixed; bottom: 20px; right: 20px;
+  width: 52px; height: 52px;
+  background: var(--sidebar-bg); backdrop-filter: blur(8px);
+  border: 2px solid var(--sidebar-border); border-radius: 50%;
+  font-size: 1.8rem; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  z-index: 300; transition: all 0.3s;
+}
+body.cute .cat-helper {
+  animation: catBounce 2s ease-in-out infinite;
+  box-shadow: 0 4px 18px rgba(255,217,61,0.35);
+}
+@keyframes catBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.cat-helper:hover { transform: scale(1.2) translateY(-5px); }
+body.cute .cat-helper:hover { animation: none; }
+.cat-tooltip {
+  position: fixed; bottom: 80px; right: 20px;
+  background: var(--sidebar-bg); backdrop-filter: blur(10px);
+  border: 2px solid var(--sidebar-border); border-radius: calc(var(--radius) - 6px);
+  padding: 10px 16px; font-size: 0.78rem; color: var(--text);
+  box-shadow: 0 6px 24px rgba(0,0,0,0.1); z-index: 299;
+  max-width: 240px; display: none;
+  animation: fadeInUp 0.3s ease;
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============ 滚动条 ============ */
+.sidebar::-webkit-scrollbar { width: 5px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--input-border); border-radius: 10px; }
+
+/* ============ Toast ============ */
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--sidebar-bg); backdrop-filter: blur(10px);
+  border: 2px solid var(--sidebar-border); border-radius: var(--radius);
+  padding: 10px 24px; font-size: 0.82rem; color: var(--text);
+  font-weight: 600; z-index: 500; box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  animation: toastAnim 2s ease forwards; pointer-events: none;
+}
+@keyframes toastAnim {
+  0% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+  15% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body class="">
+
+<!-- 飘浮装饰 -->
+<div class="float-decor" style="top:5%;left:3%;--dur:6s;--delay:0s;--dx1:-20px;--dy1:-15px;--dx2:15px;--dy2:-25px;--dx3:-10px;--dy3:-5px;">🍯</div>
+<div class="float-decor" style="top:8%;right:5%;--dur:7s;--delay:1s;--dx1:18px;--dy1:-20px;--dx2:-12px;--dy2:-10px;--dx3:10px;--dy3:-22px;">🐻</div>
+<div class="float-decor" style="bottom:10%;left:4%;--dur:6.5s;--delay:2s;--dx1:-15px;--dy1:20px;--dx2:12px;--dy2:8px;--dx3:-8px;--dy3:18px;">🌰</div>
+<div class="float-decor" style="bottom:12%;right:6%;--dur:7.5s;--delay:0.5s;--dx1:20px;--dy1:15px;--dx2:-18px;--dy2:22px;--dx3:8px;--dy3:10px;">🍂</div>
+<div class="float-decor" style="top:50%;left:2%;--dur:8s;--delay:1.5s;--dx1:-10px;--dy1:-30px;--dx2:8px;--dy2:25px;--dx3:-15px;--dy3:-12px;">🍯</div>
+<div class="float-decor" style="top:45%;right:3%;--dur:5.5s;--delay:3s;--dx1:25px;--dy1:-10px;--dx2:-20px;--dy2:-18px;--dx3:15px;--dy3:12px;">🐻</div>
+
+<!-- 主题切换 -->
+<button class="theme-toggle" id="themeToggle" title="切换小熊主题">🍯</button>
+
+<!-- 布局 -->
+<div class="app-container">
+  <button class="hamburger" id="hamburgerBtn" title="菜单">🍔</button>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-inner">
+      <div class="sidebar-title"><span class="icon">🐻</span> PlotPuff</div>
+
+      <!-- 模式切换 -->
+      <div class="mode-switch" id="modeSwitch">
+        <button class="mode-btn active" data-mode="2d">🎨 2D绘图</button>
+        <button class="mode-btn" data-mode="3d">🧊 3D曲面</button>
+      </div>
+
+      <!-- ============ 2D 面板 ============ -->
+      <div id="panel2D">
+        <div class="section-label">📊 曲线列表（最多5条）</div>
+        <div class="curve-list" id="curveList2D"></div>
+        <button class="add-btn" id="addCurveBtn">＋ 添加曲线</button>
+        <div class="btn-group" style="margin-top:4px;">
+          <button class="btn btn-sm btn-outline" id="importCsvBtn">📊 导入CSV数据</button>
+          <button class="btn btn-sm btn-outline" id="sampleDataBtn">📊 示例数据</button>
+        </div>
+        <input type="file" id="csvFileInput" accept=".csv" style="display:none;">
+        <div id="empty2D" class="empty-state"><span class="emoji">🐣</span>来这里添加一条曲线吧～</div>
+
+
+
+        <!-- 数学符号 & 函数按钮 -->
+        <div class="section-label">🔤 输入助手</div>
+        <div class="func-btn-row">
+          <button class="func-btn" data-insert="+">+</button>
+          <button class="func-btn" data-insert="-">−</button>
+          <button class="func-btn" data-insert="*">×</button>
+          <button class="func-btn" data-insert="/">/</button>
+          <button class="func-btn" data-insert="^">^</button>
+          <span class="func-sep"></span>
+          <button class="func-btn" data-insert="PI">π</button>
+          <button class="func-btn" data-insert="e">e</button>
+          <button class="func-btn" data-insert="x">x</button>
+          <button class="func-btn" data-insert="y">y</button>
+          <button class="func-btn" data-insert="theta">θ</button>
+          <span class="func-sep"></span>
+          <button class="func-btn" data-insert="sin(">sin</button>
+          <button class="func-btn" data-insert="cos(">cos</button>
+          <button class="func-btn" data-insert="tan(">tan</button>
+          <button class="func-btn" data-insert="exp(">exp</button>
+          <span class="func-sep"></span>
+          <button class="func-btn" data-insert="(">(</button>
+          <button class="func-btn" data-insert=")">)</button>
+          <button class="func-btn" data-insert=",">,</button>
+          <button class="func-btn" data-insert="sqrt(">√</button>
+          <button class="func-btn" data-insert="abs(">abs</button>
+        </div>
+
+        <!-- 2D 示例卡片 -->
+        <div class="section-label">💡 快速示例（点击自动添加）</div>
+        <div class="example-cards" id="exampleCards2D">
+          <div class="example-card" data-expr="x^2">
+            <span class="ex-icon">📈</span><span class="ex-name">抛物线</span><span class="ex-expr">y = x²</span>
+          </div>
+          <div class="example-card" data-expr="sin(x)">
+            <span class="ex-icon">🌊</span><span class="ex-name">正弦波</span><span class="ex-expr">y = sin(x)</span>
+          </div>
+          <div class="example-card" data-expr="x^3-3*x">
+            <span class="ex-icon">📉</span><span class="ex-name">三次曲线</span><span class="ex-expr">y = x³−3x</span>
+          </div>
+          <div class="example-card" data-expr="exp(-x^2)">
+            <span class="ex-icon">🔔</span><span class="ex-name">高斯曲线</span><span class="ex-expr">y = exp(−x²)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 3D 面板 ============ -->
+      <div id="panel3D" style="display:none;">
+        <div class="section-label">🌊 曲面列表（最多3个）</div>
+        <div class="curve-list" id="curveList3D"></div>
+        <button class="add-btn" id="addSurfaceBtn">＋ 添加曲面</button>
+        <div id="empty3D" class="empty-state"><span class="emoji">🐣</span>来这里添加一个曲面吧～</div>
+
+        <!-- 数学符号 & 函数按钮（含 z） -->
+        <div class="section-label">🔤 输入助手</div>
+        <div class="func-btn-row">
+          <button class="func-btn" data-insert="+">+</button>
+          <button class="func-btn" data-insert="-">−</button>
+          <button class="func-btn" data-insert="*">×</button>
+          <button class="func-btn" data-insert="/">/</button>
+          <button class="func-btn" data-insert="^">^</button>
+          <span class="func-sep"></span>
+          <button class="func-btn" data-insert="PI">π</button>
+          <button class="func-btn" data-insert="e">e</button>
+          <button class="func-btn" data-insert="x">x</button>
+          <button class="func-btn" data-insert="y">y</button>
+          <button class="func-btn" data-insert="z">z</button>
+          <button class="func-btn" data-insert="theta">θ</button>
+          <span class="func-sep"></span>
+          <button class="func-btn" data-insert="sin(">sin</button>
+          <button class="func-btn" data-insert="cos(">cos</button>
+          <button class="func-btn" data-insert="tan(">tan</button>
+          <button class="func-btn" data-insert="exp(">exp</button>
+          <span class="func-sep"></span>
+          <button class="func-btn" data-insert="(">(</button>
+          <button class="func-btn" data-insert=")">)</button>
+          <button class="func-btn" data-insert=",">,</button>
+          <button class="func-btn" data-insert="sqrt(">√</button>
+          <button class="func-btn" data-insert="abs(">abs</button>
+        </div>
+
+        <!-- 3D 示例卡片 -->
+        <div class="section-label">💡 快速示例（点击自动添加）</div>
+        <div class="example-cards" id="exampleCards3D">
+          <div class="example-card" data-expr="sin(x)*cos(y)">
+            <span class="ex-icon">🌊</span><span class="ex-name">双曲抛物面</span><span class="ex-expr">z = sin(x)·cos(y)</span>
+          </div>
+          <div class="example-card" data-expr="x^2 - y^2">
+            <span class="ex-icon">🏔</span><span class="ex-name">椭圆抛物面</span><span class="ex-expr">z = x² − y²</span>
+          </div>
+          <div class="example-card" data-expr="sqrt(x^2+y^2)">
+            <span class="ex-icon">🧁</span><span class="ex-name">圆锥曲面</span><span class="ex-expr">z = √(x²+y²)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 公共操作 -->
+      <div class="section-label">⚙️ 操作</div>
+      <div class="btn-group">
+        <button class="btn btn-sm btn-outline" id="resetViewBtn">🔄 重置视图</button>
+        <button class="btn btn-sm btn-outline" id="exportBtn">📸 导出PNG</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="canvas-area" id="canvasArea">
+    <canvas id="mainCanvas"></canvas>
+    <div id="threeContainer" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;"></div>
+    <div class="coord-hint" id="coordHint"></div>
+  </main>
+</div>
+
+<!-- 卡通助手 -->
+<div class="cat-helper" id="catHelper" title="点我～">🐻</div>
+<div class="cat-tooltip" id="catTooltip">🐻 试试点击示例卡片哦～</div>
+
+<div id="toastContainer"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ============ 全局状态 ============
+const state = {
+  mode: '2d',
+  isCute: false,
+  curves2D: [],
+  surfaces3D: [],
+  view2D: { offsetX: 0, offsetY: 0, scale: 80 },
+  selectedIdx: 0,
+  curveIdCounter: 0,
+  surfaceIdCounter: 0,
+  dragging: false,
+  dragStart: { x: 0, y: 0 },
+  dragView: null,
+  pinchDist: 0,
+  pinchScale: 0,
+};
+
+state.curves2D.push({ id: state.curveIdCounter++, expr: 'x^2', color: '#e74c3c', visible: true });
+state.surfaces3D.push({ id: state.surfaceIdCounter++, expr: 'sin(x)*cos(y)', color: '#e74c3c', visible: true });
+
+// ============ Three.js 全局变量 ============
+let threeRenderer = null;
+let threeScene = null;
+let threeCamera = null;
+let threeControls = null;
+let threeSurfaceMeshes = []; // { mesh, wireframe, surfaceId }
+let threeInitialized = false;
+let threeAnimId = null;
+
+// ============ DOM引用 ============
+const sidebar = document.getElementById('sidebar');
+const hamburgerBtn = document.getElementById('hamburgerBtn');
+const themeToggle = document.getElementById('themeToggle');
+const modeSwitch = document.getElementById('modeSwitch');
+const panel2D = document.getElementById('panel2D');
+const panel3D = document.getElementById('panel3D');
+const canvas = document.getElementById('mainCanvas');
+const ctx = canvas.getContext('2d');
+const canvasArea = document.getElementById('canvasArea');
+const coordHint = document.getElementById('coordHint');
+const catHelper = document.getElementById('catHelper');
+const catTooltip = document.getElementById('catTooltip');
+const toastContainer = document.getElementById('toastContainer');
+const threeContainer = document.getElementById('threeContainer');
+
+// ============ 主题切换 ============
+function applyTheme() {
+  if (state.isCute) {
+    document.body.classList.add('cute');
+    themeToggle.textContent = '🍯';
+    themeToggle.title = '切换普通模式';
+  } else {
+    document.body.classList.remove('cute');
+    themeToggle.textContent = '🌙';
+    themeToggle.title = '切换小熊主题';
+  }
+}
+
+themeToggle.addEventListener('click', () => {
+  state.isCute = !state.isCute;
+  applyTheme();
+  if (state.mode === '3d' && threeScene) {
+    threeScene.background = new THREE.Color(state.isCute ? 0xfff9e8 : 0xf0f0f0);
+  }
+  showToast(state.isCute ? '🍯 小熊主题开启！' : '🌙 普通模式');
+});
+
+// ============ 工具函数 ============
+function parseExpr(expr) {
+  let e = expr.replace(/\^/g, '**');
+  e = e.replace(/sqrt\(/g, 'Math.sqrt(');
+  e = e.replace(/sin\(/g, 'Math.sin(');
+  e = e.replace(/cos\(/g, 'Math.cos(');
+  e = e.replace(/tan\(/g, 'Math.tan(');
+  e = e.replace(/abs\(/g, 'Math.abs(');
+  e = e.replace(/exp\(/g, 'Math.exp(');
+  e = e.replace(/log\(/g, 'Math.log(');
+  e = e.replace(/PI/g, 'Math.PI');
+  e = e.replace(/pi/g, 'Math.PI');
+  return e;
+}
+
+function safeEval2D(expr, x) {
+  try {
+    const e = parseExpr(expr);
+    const fn = new Function('x', `return ${e};`);
+    const val = fn(x);
+    return (typeof val === 'number' && isFinite(val)) ? val : NaN;
+  } catch { return NaN; }
+}
+
+function safeEval3D(expr, x, y) {
+  try {
+    const e = parseExpr(expr);
+    const fn = new Function('x', 'y', `return ${e};`);
+    const val = fn(x, y);
+    return (typeof val === 'number' && isFinite(val)) ? val : NaN;
+  } catch { return NaN; }
+}
+
+function validateExpr2D(expr) {
+  try {
+    const e = parseExpr(expr);
+    new Function('x', `return ${e};`);
+    // 测试几个点
+    const fn = new Function('x', `return ${e};`);
+    fn(0);
+    return true;
+  } catch { return false; }
+}
+
+function validateExpr3D(expr) {
+  try {
+    const e = parseExpr(expr);
+    new Function('x', 'y', `return ${e};`);
+    const fn = new Function('x', 'y', `return ${e};`);
+    fn(0, 0);
+    return true;
+  } catch { return false; }
+}
+
+function showToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  toastContainer.appendChild(el);
+  setTimeout(() => el.remove(), 2100);
+}
+
+// ============ Canvas 大小管理 ============
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvasArea.clientWidth;
+  const h = canvasArea.clientHeight;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.scale(dpr, dpr);
+  return { w, h };
+}
+
+// ============ Three.js 3D 系统 ============
+function initThreeJS() {
+  if (threeInitialized) return;
+  const w = canvasArea.clientWidth;
+  const h = canvasArea.clientHeight;
+
+  // 场景
+  threeScene = new THREE.Scene();
+  threeScene.background = new THREE.Color(state.isCute ? 0xfff9e8 : 0xf0f0f0);
+
+  // 相机
+  threeCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
+  threeCamera.position.set(8, 5, 10);
+  threeCamera.lookAt(0, 0, 0);
+
+  // 渲染器
+  threeRenderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  threeRenderer.setSize(w, h);
+  threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  threeRenderer.shadowMap.enabled = true;
+  threeRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  threeContainer.appendChild(threeRenderer.domElement);
+
+  // OrbitControls
+  threeControls = new OrbitControls(threeCamera, threeRenderer.domElement);
+  threeControls.enableDamping = true;
+  threeControls.dampingFactor = 0.08;
+  threeControls.target.set(0, 0, 0);
+  threeControls.update();
+
+  // 光照
+  // 环境光
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+  threeScene.add(ambientLight);
+
+  // 平行光（产生阴影）
+  const directionalLight = new THREE.DirectionalLight(0xffffff, 1.2);
+  directionalLight.position.set(5, 10, 7);
+  directionalLight.castShadow = true;
+  directionalLight.shadow.mapSize.width = 2048;
+  directionalLight.shadow.mapSize.height = 2048;
+  directionalLight.shadow.camera.near = 0.5;
+  directionalLight.shadow.camera.far = 50;
+  directionalLight.shadow.camera.left = -10;
+  directionalLight.shadow.camera.right = 10;
+  directionalLight.shadow.camera.top = 10;
+  directionalLight.shadow.camera.bottom = -10;
+  directionalLight.shadow.bias = -0.0001;
+  threeScene.add(directionalLight);
+
+  // 半球光（增加色彩丰富度）
+  const hemisphereLight = new THREE.HemisphereLight(0xffffbb, 0x080820, 0.3);
+  threeScene.add(hemisphereLight);
+
+  // 网格地面（参考平面）
+  const gridHelper = new THREE.GridHelper(8, 20, 0x888888, 0xcccccc);
+  gridHelper.position.y = -3;
+  threeScene.add(gridHelper);
+
+  // 坐标轴
+  const axesLength = 4;
+  const arrowX = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), axesLength, 0xff4444, 0.2, 0.1);
+  const arrowY = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), axesLength, 0x44ff44, 0.2, 0.1);
+  const arrowZ = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 0), axesLength, 0x4444ff, 0.2, 0.1);
+  threeScene.add(arrowX);
+  threeScene.add(arrowY);
+  threeScene.add(arrowZ);
+
+  threeInitialized = true;
+}
+
+function destroyThreeJS() {
+  if (threeAnimId) { cancelAnimationFrame(threeAnimId); threeAnimId = null; }
+  // 清除曲面网格
+  clearThreeSurfaces();
+  if (threeRenderer) {
+    threeRenderer.dispose();
+    if (threeRenderer.domElement.parentNode) {
+      threeRenderer.domElement.parentNode.removeChild(threeRenderer.domElement);
+    }
+    threeRenderer = null;
+  }
+  if (threeControls) { threeControls.dispose(); threeControls = null; }
+  threeScene = null;
+  threeCamera = null;
+  threeInitialized = false;
+}
+
+function clearThreeSurfaces() {
+  threeSurfaceMeshes.forEach(item => {
+    if (item.mesh) {
+      item.mesh.geometry.dispose();
+      item.mesh.material.dispose();
+      threeScene.remove(item.mesh);
+    }
+    if (item.wireframe) {
+      item.wireframe.geometry.dispose();
+      item.wireframe.material.dispose();
+      threeScene.remove(item.wireframe);
+    }
+  });
+  threeSurfaceMeshes = [];
+}
+
+// 根据 z 值生成渐变色：低处蓝紫，高处红黄
+function threeColorFromZ(z, zMin, zMax) {
+  if (zMin === zMax) zMax = zMin + 1;
+  let t = (z - zMin) / (zMax - zMin);
+  t = Math.max(0, Math.min(1, t));
+  // t=0: 蓝紫色(0.65, 0.3, 1.0), t=1: 红黄色(1.0, 0.85, 0.2)
+  const r = 0.25 + t * 0.75;
+  const g = 0.1 + t * 0.75;
+  const b = 1.0 - t * 0.85;
+  return new THREE.Color(r, g, b);
+}
+
+function buildSurfaceGeometry(surface) {
+  const res = 60;
+  const [xMin, xMax] = [-3, 3];
+  const [yMin, yMax] = [-3, 3];
+  const dx = (xMax - xMin) / res;
+  const dy = (yMax - yMin) / res;
+
+  // 采样 z 值
+  const grid = [];
+  let zMin = Infinity, zMax = -Infinity;
+  for (let i = 0; i <= res; i++) {
+    grid[i] = [];
+    for (let j = 0; j <= res; j++) {
+      const x = xMin + i * dx;
+      const y = yMin + j * dy;
+      const z = safeEval3D(surface.expr, x, y);
+      const valid = !isNaN(z) && isFinite(z);
+      grid[i][j] = valid ? z : NaN;
+      if (valid) { if (z < zMin) zMin = z; if (z > zMax) zMax = z; }
+    }
+  }
+  if (zMin === Infinity) return null;
+
+  // 构建 BufferGeometry
+  const geometry = new THREE.BufferGeometry();
+  const vertices = [];
+  const colors = [];
+  const indices = [];
+
+  for (let i = 0; i <= res; i++) {
+    for (let j = 0; j <= res; j++) {
+      const x = xMin + i * dx;
+      const y = yMin + j * dy;
+      const z = isNaN(grid[i][j]) ? zMin : grid[i][j];
+      vertices.push(x, z, y); // Three.js: x, y(z), z(y)
+      const col = threeColorFromZ(z, zMin, zMax);
+      colors.push(col.r, col.g, col.b);
+    }
+  }
+
+  for (let i = 0; i < res; i++) {
+    for (let j = 0; j < res; j++) {
+      const a_idx = i * (res + 1) + j;
+      const b_idx = a_idx + 1;
+      const c_idx = (i + 1) * (res + 1) + j + 1;
+      const d_idx = (i + 1) * (res + 1) + j;
+      indices.push(a_idx, b_idx, d_idx);
+      indices.push(b_idx, c_idx, d_idx);
+    }
+  }
+
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+
+  return geometry;
+}
+
+function rebuildThreeSurfaces() {
+  clearThreeSurfaces();
+
+  state.surfaces3D.forEach(surface => {
+    if (!surface.visible) return;
+    const geometry = buildSurfaceGeometry(surface);
+    if (!geometry) return;
+
+    // 主曲面：带顶点颜色 + 光照
+    const material = new THREE.MeshPhongMaterial({
+      vertexColors: true,
+      side: THREE.DoubleSide,
+      shininess: 30,
+      specular: new THREE.Color(0x111111),
+      flatShading: false,
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData = { surfaceId: surface.id };
+    threeScene.add(mesh);
+
+    // 网格线
+    const wireframeGeo = new THREE.WireframeGeometry(geometry, 1);
+    const wireframeMat = new THREE.MeshBasicMaterial({
+      color: 0x000000,
+      opacity: 0.12,
+      transparent: true,
+      depthTest: true,
+    });
+    const wireframe = new THREE.Mesh(wireframeGeo, wireframeMat);
+    wireframe.userData = { surfaceId: surface.id, isWireframe: true };
+    threeScene.add(wireframe);
+
+    threeSurfaceMeshes.push({ mesh, wireframe, surfaceId: surface.id });
+  });
+}
+
+function animate3D() {
+  threeAnimId = requestAnimationFrame(animate3D);
+  if (threeControls) threeControls.update();
+  if (threeRenderer && threeScene && threeCamera) {
+    threeRenderer.render(threeScene, threeCamera);
+  }
+}
+
+function render3D() {
+  // 隐藏 2D canvas，显示 Three.js 容器
+  canvas.style.display = 'none';
+  threeContainer.style.display = 'block';
+
+  if (!threeInitialized) {
+    initThreeJS();
+    animate3D();
+  }
+
+  // 更新背景颜色以匹配主题
+  if (threeScene) {
+    threeScene.background = new THREE.Color(state.isCute ? 0xfff9e8 : 0xf0f0f0);
+  }
+
+  rebuildThreeSurfaces();
+  coordHint.textContent = '拖拽旋转 | 滚轮缩放 | 右键平移';
+}
+
+// ============ 2D 渲染 ============
+function render2D() {
+  const { w, h } = resizeCanvas();
+  const { offsetX, offsetY, scale } = state.view2D;
+
+  ctx.clearRect(0, 0, w, h);
+
+  const gridColor = '#e0e0e0';
+  const axisColor = state.isCute ? '#C4A882' : '#999';
+  const labelColor = state.isCute ? '#9B7B5C' : '#777';
+
+  // 网格：根据缩放级别选择合适的步长，确保与刻度对齐
+  const rawGridStep = (() => {
+    if (scale >= 120) return 0.5;
+    if (scale >= 60) return 1;
+    if (scale >= 30) return 2;
+    return 5;
+  })();
+
+  // 确保网格起点对齐到刻度
+  const xMinWorld = (-w/2 - offsetX) / scale;
+  const xMaxWorld = (w/2 - offsetX) / scale;
+  const yMinWorld = (-h/2 - offsetY) / scale;
+  const yMaxWorld = (h/2 - offsetY) / scale;
+
+  ctx.strokeStyle = gridColor;
+  ctx.lineWidth = 0.5;
+
+  // 垂直线 (x方向网格)
+  const xStart = Math.floor(xMinWorld / rawGridStep) * rawGridStep;
+  for (let gx = xStart; gx <= xMaxWorld; gx += rawGridStep) {
+    if (Math.abs(gx) < rawGridStep * 0.001) continue; // 跳过 y 轴位置
+    const sx = w/2 + offsetX + gx * scale;
+    ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+  }
+
+  // 水平线 (y方向网格)
+  const yStart = Math.floor(yMinWorld / rawGridStep) * rawGridStep;
+  for (let gy = yStart; gy <= yMaxWorld; gy += rawGridStep) {
+    if (Math.abs(gy) < rawGridStep * 0.001) continue; // 跳过 x 轴位置
+    const sy = h/2 + offsetY - gy * scale;
+    ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
+  }
+
+  // 坐标轴
+  ctx.strokeStyle = axisColor;
+  ctx.lineWidth = 1.5;
+  const axisX = h/2 + offsetY;
+  const axisY = w/2 + offsetX;
+  ctx.beginPath();
+  ctx.moveTo(0, axisX); ctx.lineTo(w, axisX);
+  ctx.moveTo(axisY, 0); ctx.lineTo(axisY, h);
+  ctx.stroke();
+
+  // 箭头
+  ctx.fillStyle = axisColor;
+  ctx.beginPath(); ctx.moveTo(w-5, axisX-4); ctx.lineTo(w, axisX); ctx.lineTo(w-5, axisX+4); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(axisY-4, 5); ctx.lineTo(axisY, 0); ctx.lineTo(axisY+4, 5); ctx.fill();
+
+  // 轴标签
+  ctx.fillStyle = labelColor;
+  ctx.font = '12px ' + (state.isCute ? '"Comic Neue", cursive' : 'sans-serif');
+  ctx.textAlign = 'left'; ctx.fillText('x', w-16, axisX-10);
+  ctx.fillText('y', axisY+10, 16);
+
+  // 刻度（使用与网格相同的步长 rawGridStep）
+  ctx.font = '9px ' + (state.isCute ? '"Comic Neue", cursive' : 'sans-serif');
+  ctx.textAlign = 'center';
+  for (let gx = xStart; gx <= xMaxWorld; gx += rawGridStep) {
+    if (Math.abs(gx) < rawGridStep * 0.001) continue;
+    const sx = w/2 + offsetX + gx * scale;
+    if (sx > 20 && sx < w-20) {
+      ctx.fillText(rawGridStep % 1 === 0 ? gx.toFixed(0) : gx.toFixed(1), sx, axisX+14);
+    }
+  }
+  ctx.textAlign = 'right';
+  for (let gy = yStart; gy <= yMaxWorld; gy += rawGridStep) {
+    if (Math.abs(gy) < rawGridStep * 0.001) continue;
+    const sy = h/2 + offsetY - gy * scale;
+    if (sy > 15 && sy < h-15) {
+      ctx.fillText(rawGridStep % 1 === 0 ? gy.toFixed(0) : gy.toFixed(1), axisY-6, sy+4);
+    }
+  }
+  ctx.textAlign = 'right';
+  ctx.fillText('O', axisY-8, axisX+14);
+
+  // 裁剪
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+
+  // 曲线
+  state.curves2D.forEach(curve => {
+    if (!curve.visible) return;
+    if (curve.type === 'data') {
+      // 数据曲线：虚线连接 + 实心圆点
+      const pts = curve.dataPoints;
+      if (pts.length === 0) return;
+      // 绘制虚线连接
+      ctx.strokeStyle = curve.color;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let k = 0; k < pts.length; k++) {
+        const sx = w/2 + offsetX + pts[k].x * scale;
+        const sy = h/2 + offsetY - pts[k].y * scale;
+        if (k === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // 绘制实心圆点
+      ctx.fillStyle = curve.color;
+      for (let k = 0; k < pts.length; k++) {
+        const sx = w/2 + offsetX + pts[k].x * scale;
+        const sy = h/2 + offsetY - pts[k].y * scale;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // 函数曲线
+      ctx.strokeStyle = curve.color;
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath();
+      let first = true;
+      for (let px = 0; px <= w; px += 1) {
+        const xVal = (px - w/2 - offsetX) / scale;
+        const yVal = safeEval2D(curve.expr, xVal);
+        if (isNaN(yVal)) { first = true; continue; }
+        const py = h/2 + offsetY - yVal * scale;
+        if (first) { ctx.moveTo(px, py); first = false; }
+        else { ctx.lineTo(px, py); }
+      }
+      ctx.stroke();
+    }
+  });
+  ctx.restore();
+  coordHint.textContent = `缩放: ${scale.toFixed(0)} | 偏移: (${offsetX.toFixed(0)}, ${offsetY.toFixed(0)})`;
+}
+
+function render() {
+  if (state.mode === '2d') {
+    // 隐藏 Three.js
+    if (threeContainer) threeContainer.style.display = 'none';
+    canvas.style.display = 'block';
+    render2D();
+  } else {
+    render3D();
+  }
+}
+
+// ============ 侧边栏渲染 ============
+function getActiveInputId2D() {
+  return 'curveExpr_' + state.selectedIdx;
+}
+
+function getActiveInputId3D() {
+  return 'surfaceExpr_' + state.selectedIdx;
+}
+
+function renderCurveList2D() {
+  const container = document.getElementById('curveList2D');
+  const empty = document.getElementById('empty2D');
+  if (state.curves2D.length === 0) { container.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  container.innerHTML = state.curves2D.map((c,i) => {
+    const isData = c.type === 'data';
+    const label = isData ? `📊 数据曲线 (${c.dataPoints.length}点)` : `曲线 ${i+1}`;
+    const exprDisplay = isData ? c.expr : c.expr;
+    const inputRow = isData ? `
+      <div style="flex:1;font-size:0.78rem;padding:5px 8px;color:var(--text);background:var(--input-bg);border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${exprDisplay.replace(/"/g,'&quot;')}">📊 ${exprDisplay.replace(/"/g,'&quot;')}</div>
+    ` : `
+      <input type="text" class="input-field curve-expr-input" id="curveExpr_${i}"
+        value="${c.expr.replace(/"/g,'&quot;')}" data-idx="${i}" data-action="expr" placeholder="输入表达式..."
+        style="${!validateExpr2D(c.expr)&&c.expr!=='0'?'border-color:#ff6b6b;box-shadow:0 0 0 3px rgba(255,107,107,0.15)':''}">
+    `;
+    return `
+    <div class="curve-card ${i===state.selectedIdx?'selected':''}" data-idx="${i}" data-action="select">
+      <div class="curve-card-row">
+        ${inputRow}
+        <input type="color" value="${c.color}" data-idx="${i}" data-action="color" title="颜色">
+      </div>
+      <div class="curve-card-row">
+        <button class="icon-btn ${c.visible?'active':''}" data-idx="${i}" data-action="toggle" title="${c.visible?'隐藏':'显示'}">${c.visible?'👁️':'🙈'}</button>
+        <span style="flex:1;font-size:0.7rem;color:var(--text-secondary);">${label}</span>
+        <button class="icon-btn" data-idx="${i}" data-action="del" title="删除">🗑️</button>
+      </div>
+    </div>
+  `}).join('');
+}
+
+function renderCurveList3D() {
+  const container = document.getElementById('curveList3D');
+  const empty = document.getElementById('empty3D');
+  if (state.surfaces3D.length === 0) { container.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  container.innerHTML = state.surfaces3D.map((c,i) => `
+    <div class="curve-card ${i===state.selectedIdx?'selected':''}" data-idx="${i}" data-action="select">
+      <div class="curve-card-row">
+        <input type="text" class="input-field surface-expr-input" id="surfaceExpr_${i}"
+          value="${c.expr.replace(/"/g,'&quot;')}" data-idx="${i}" data-action="expr" placeholder="输入表达式..."
+          style="${!validateExpr3D(c.expr)&&c.expr!=='0'?'border-color:#ff6b6b;box-shadow:0 0 0 3px rgba(255,107,107,0.15)':''}">
+        <input type="color" value="${c.color}" data-idx="${i}" data-action="color" title="颜色">
+      </div>
+      <div class="curve-card-row">
+        <button class="icon-btn ${c.visible?'active':''}" data-idx="${i}" data-action="toggle" title="${c.visible?'隐藏':'显示'}">${c.visible?'👁️':'🙈'}</button>
+        <span style="flex:1;font-size:0.7rem;color:var(--text-secondary);">曲面 ${i+1}</span>
+        <button class="icon-btn" data-idx="${i}" data-action="del" title="删除">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function getIdx(el) { const idx=parseInt(el.dataset.idx); return isNaN(idx)?-1:idx; }
+
+// ============ 事件处理 ============
+function handleCurveList2DClick(e) {
+  const target=e.target;
+  const action=target.dataset.action;
+  if(!action) return;
+  const idx=getIdx(target);
+  if(idx<0||idx>=state.curves2D.length) return;
+  switch(action){
+    case'select': state.selectedIdx=idx; renderCurveList2D(); render(); break;
+    case'toggle': state.curves2D[idx].visible=!state.curves2D[idx].visible; renderCurveList2D(); render(); break;
+    case'del':
+      if(state.curves2D.length<=1){showToast('至少保留一条曲线哦～');return;}
+      state.curves2D.splice(idx,1);
+      if(state.selectedIdx>=state.curves2D.length) state.selectedIdx=state.curves2D.length-1;
+      renderCurveList2D(); render(); break;
+  }
+}
+
+function handleCurveList2DInput(e) {
+  const target=e.target;
+  if(target.dataset.action!=='expr'&&target.dataset.action!=='color') return;
+  const idx=getIdx(target);
+  if(idx<0||idx>=state.curves2D.length) return;
+  if(target.dataset.action==='expr'){
+    state.curves2D[idx].expr=target.value;
+    // 实时验证视觉反馈
+    const isValid = validateExpr2D(target.value) || target.value === '0';
+    if(!isValid && target.value !== '0') target.classList.add('invalid');
+    else target.classList.remove('invalid');
+  } else if(target.dataset.action==='color'){
+    state.curves2D[idx].color=target.value;
+  }
+  render();
+}
+
+function handleCurveList3DClick(e) {
+  const target=e.target;
+  const action=target.dataset.action;
+  if(!action) return;
+  const idx=getIdx(target);
+  if(idx<0||idx>=state.surfaces3D.length) return;
+  switch(action){
+    case'select': state.selectedIdx=idx; renderCurveList3D(); render(); break;
+    case'toggle': state.surfaces3D[idx].visible=!state.surfaces3D[idx].visible; renderCurveList3D(); render(); break;
+    case'del':
+      if(state.surfaces3D.length<=1){showToast('至少保留一个曲面哦～');return;}
+      state.surfaces3D.splice(idx,1);
+      if(state.selectedIdx>=state.surfaces3D.length) state.selectedIdx=state.surfaces3D.length-1;
+      renderCurveList3D(); render(); break;
+  }
+}
+
+function handleCurveList3DInput(e) {
+  const target=e.target;
+  if(target.dataset.action!=='expr'&&target.dataset.action!=='color') return;
+  const idx=getIdx(target);
+  if(idx<0||idx>=state.surfaces3D.length) return;
+  if(target.dataset.action==='expr'){
+    state.surfaces3D[idx].expr=target.value;
+    const isValid = validateExpr3D(target.value) || target.value === '0';
+    if(!isValid && target.value !== '0') target.classList.add('invalid');
+    else target.classList.remove('invalid');
+  } else if(target.dataset.action==='color'){
+    state.surfaces3D[idx].color=target.value;
+  }
+  render();
+}
+
+// ============ 数学符号/常用函数按钮：插入到当前选中项的输入框 ============
+function insertAtCursor(inputEl, text) {
+  const start = inputEl.selectionStart;
+  const end = inputEl.selectionEnd;
+  const val = inputEl.value;
+  inputEl.value = val.substring(0, start) + text + val.substring(end);
+  inputEl.selectionStart = inputEl.selectionEnd = start + text.length;
+  inputEl.focus();
+  inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+// 为 panel2D 内所有 func-btn 统一绑定事件
+document.getElementById('panel2D').addEventListener('click', (e) => {
+  const btn = e.target.closest('.func-btn');
+  if (!btn) return;
+  const insert = btn.dataset.insert;
+  if (!insert) return;
+  const inputId = getActiveInputId2D();
+  const inputEl = document.getElementById(inputId);
+  if (!inputEl) { showToast('请先选择一条曲线～'); return; }
+  insertAtCursor(inputEl, insert);
+});
+
+// 为 panel3D 内所有 func-btn 统一绑定事件
+document.getElementById('panel3D').addEventListener('click', (e) => {
+  const btn = e.target.closest('.func-btn');
+  if (!btn) return;
+  const insert = btn.dataset.insert;
+  if (!insert) return;
+  const inputId = getActiveInputId3D();
+  const inputEl = document.getElementById(inputId);
+  if (!inputEl) { showToast('请先选择一个曲面～'); return; }
+  insertAtCursor(inputEl, insert);
+});
+
+
+
+// ============ 事件绑定 ============
+document.getElementById('curveList2D').addEventListener('click', handleCurveList2DClick);
+document.getElementById('curveList2D').addEventListener('input', handleCurveList2DInput);
+document.getElementById('curveList3D').addEventListener('click', handleCurveList3DClick);
+document.getElementById('curveList3D').addEventListener('input', handleCurveList3DInput);
+
+// 添加曲线
+document.getElementById('addCurveBtn').addEventListener('click', () => {
+  if (state.curves2D.length >= 5) { showToast('最多5条曲线哦～🐣'); return; }
+  const colors = ['#e74c3c', '#3498db', '#f39c12', '#2ecc71', '#9b59b6'];
+  state.curves2D.push({
+    id: state.curveIdCounter++, expr: '0',
+    color: colors[state.curves2D.length % colors.length], visible: true,
+  });
+  state.selectedIdx = state.curves2D.length - 1;
+  renderCurveList2D();
+  render();
+});
+
+// 添加曲面
+document.getElementById('addSurfaceBtn').addEventListener('click', () => {
+  if (state.surfaces3D.length >= 3) { showToast('最多3个曲面哦～🐣'); return; }
+  const colors = ['#e74c3c', '#3498db', '#f39c12'];
+  state.surfaces3D.push({
+    id: state.surfaceIdCounter++, expr: '0',
+    color: colors[state.surfaces3D.length % colors.length], visible: true,
+  });
+  state.selectedIdx = state.surfaces3D.length - 1;
+  renderCurveList3D();
+  render();
+});
+
+// 模式切换
+modeSwitch.addEventListener('click', (e) => {
+  const btn = e.target.closest('.mode-btn');
+  if (!btn) return;
+  const mode = btn.dataset.mode;
+  state.mode = mode;
+  modeSwitch.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  panel2D.style.display = mode === '2d' ? 'block' : 'none';
+  panel3D.style.display = mode === '3d' ? 'block' : 'none';
+  render();
+});
+
+
+
+// ============ 示例卡片：点击自动添加新曲线/曲面 ============
+document.getElementById('exampleCards2D').addEventListener('click', (e) => {
+  const card = e.target.closest('.example-card');
+  if (!card) return;
+  const expr = card.dataset.expr;
+  if (state.curves2D.length >= 5) { showToast('最多5条曲线哦～🐣'); return; }
+  const colors = ['#e74c3c', '#3498db', '#f39c12', '#2ecc71', '#9b59b6'];
+  state.curves2D.push({
+    id: state.curveIdCounter++, expr,
+    color: colors[state.curves2D.length % colors.length], visible: true,
+  });
+  state.selectedIdx = state.curves2D.length - 1;
+  renderCurveList2D();
+  render();
+  showToast('已添加示例曲线 📈');
+});
+
+document.getElementById('exampleCards3D').addEventListener('click', (e) => {
+  const card = e.target.closest('.example-card');
+  if (!card) return;
+  const expr = card.dataset.expr;
+  if (state.surfaces3D.length >= 3) { showToast('最多3个曲面哦～🐣'); return; }
+  const colors = ['#e74c3c', '#3498db', '#f39c12'];
+  state.surfaces3D.push({
+    id: state.surfaceIdCounter++, expr,
+    color: colors[state.surfaces3D.length % colors.length], visible: true,
+  });
+  state.selectedIdx = state.surfaces3D.length - 1;
+  renderCurveList3D();
+  render();
+  showToast('已添加示例曲面 🌊');
+});
+
+// 重置视图
+document.getElementById('resetViewBtn').addEventListener('click', () => {
+  // 重置 2D 视图
+  state.view2D.offsetX = 0;
+  state.view2D.offsetY = 0;
+  state.view2D.scale = 80;
+  // 重置 3D 视角
+  if (threeCamera && threeControls) {
+    threeCamera.position.set(8, 5, 10);
+    threeControls.target.set(0, 0, 0);
+    threeControls.update();
+  }
+  // 强制重新渲染（先设置 canvas 可见，再渲染）
+  if (state.mode === '2d') {
+    canvas.style.display = 'block';
+    if (threeContainer) threeContainer.style.display = 'none';
+  }
+  render();
+  showToast('视图已重置 🔄');
+});
+
+// 导出PNG
+document.getElementById('exportBtn').addEventListener('click', () => {
+  if (state.mode === '3d' && threeRenderer) {
+    // 3D 模式使用 Three.js renderer
+    threeRenderer.render(threeScene, threeCamera);
+    const link = document.createElement('a');
+    link.download = `函数画图_3D_${Date.now()}.png`;
+    link.href = threeRenderer.domElement.toDataURL('image/png');
+    link.click();
+    showToast('已导出PNG 📸');
+  } else {
+    // 2D 模式使用 Canvas
+    const exportCanvas = document.createElement('canvas');
+    exportCanvas.width = canvas.width; exportCanvas.height = canvas.height;
+    exportCanvas.getContext('2d').drawImage(canvas, 0, 0);
+    const link = document.createElement('a');
+    link.download = `PlotPuff_2D_${Date.now()}.png`;
+    link.href = exportCanvas.toDataURL('image/png');
+    link.click();
+    showToast('已导出PNG 📸');
+  }
+});
+
+// ============ Canvas 交互 ============
+function getView() { return state.view2D; }
+
+canvas.addEventListener('mousedown', (e) => {
+  if (state.mode !== '2d') return;
+  state.dragging = true;
+  state.dragStart = { x: e.clientX, y: e.clientY };
+  state.dragView = { ...getView() };
+  canvas.style.cursor = 'grabbing';
+});
+
+window.addEventListener('mousemove', (e) => {
+  if (!state.dragging || state.mode !== '2d') return;
+  const view = getView();
+  view.offsetX = state.dragView.offsetX + (e.clientX - state.dragStart.x);
+  view.offsetY = state.dragView.offsetY + (e.clientY - state.dragStart.y);
+  render();
+});
+
+window.addEventListener('mouseup', () => {
+  if (!state.dragging) return;
+  state.dragging = false;
+  canvas.style.cursor = '';
+});
+
+canvas.addEventListener('wheel', (e) => {
+  if (state.mode !== '2d') return;
+  e.preventDefault();
+  const view = getView();
+  view.scale = Math.max(5, Math.min(500, view.scale * (e.deltaY > 0 ? 0.9 : 1.1)));
+  render();
+}, { passive: false });
+
+// ============ 触摸支持 ============
+canvas.addEventListener('touchstart', (e) => {
+  if (state.mode !== '2d') return;
+  e.preventDefault();
+  if (e.touches.length === 1) {
+    state.dragging = true;
+    state.dragStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    state.dragView = { ...getView() };
+  } else if (e.touches.length === 2) {
+    state.dragging = false;
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    state.pinchDist = Math.sqrt(dx*dx + dy*dy);
+    state.pinchScale = getView().scale;
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', (e) => {
+  if (state.mode !== '2d') return;
+  e.preventDefault();
+  if (e.touches.length === 1 && state.dragging) {
+    const view = getView();
+    view.offsetX = state.dragView.offsetX + (e.touches[0].clientX - state.dragStart.x);
+    view.offsetY = state.dragView.offsetY + (e.touches[0].clientY - state.dragStart.y);
+    render();
+  } else if (e.touches.length === 2) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if (state.pinchDist > 0) {
+      getView().scale = Math.max(5, Math.min(500, state.pinchScale * (dist / state.pinchDist)));
+      render();
+    }
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchend', () => { state.dragging = false; state.pinchDist = 0; });
+
+// ============ 汉堡菜单 ============
+hamburgerBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
+canvasArea.addEventListener('click', () => {
+  if (window.innerWidth <= 768) sidebar.classList.remove('open');
+});
+
+// ============ 卡通助手 ============
+let catTooltipTimer = null;
+catHelper.addEventListener('click', () => {
+  if (catTooltip.style.display === 'block') {
+    catTooltip.style.display = 'none';
+    clearTimeout(catTooltipTimer);
+  } else {
+    catTooltip.textContent = '🐱 试试点击示例卡片哦～';
+    catTooltip.style.display = 'block';
+    catTooltipTimer = setTimeout(() => { catTooltip.style.display = 'none'; }, 4000);
+  }
+});
+document.addEventListener('click', (e) => {
+  if (!catHelper.contains(e.target) && !catTooltip.contains(e.target)) {
+    catTooltip.style.display = 'none';
+    clearTimeout(catTooltipTimer);
+  }
+});
+
+// 键盘快捷键
+window.addEventListener('keydown', (e) => {
+  if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && e.target === document.body) {
+    document.getElementById('resetViewBtn').click();
+  }
+});
+
+// ============ CSV 数据导入 ============
+function parseCSV(text) {
+  const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
+  const dataPoints = [];
+  for (let i = 0; i < lines.length; i++) {
+    const parts = lines[i].split(',').map(s => s.trim());
+    if (parts.length < 2) continue;
+    const x = parseFloat(parts[0]);
+    const y = parseFloat(parts[1]);
+    if (isNaN(x) || isNaN(y)) {
+      // 第一行可能是标题（如 "x,y"），跳过
+      if (i === 0 && (isNaN(x) || typeof parts[0] === 'string')) continue;
+      continue;
+    }
+    dataPoints.push({ x, y });
+  }
+  return dataPoints;
+}
+
+function addDataCurve(dataPoints, label) {
+  if (state.curves2D.length >= 5) {
+    showToast('最多5条曲线哦～🐣');
+    return;
+  }
+  const colors = ['#e74c3c', '#3498db', '#f39c12', '#2ecc71', '#9b59b6'];
+  state.curves2D.push({
+    id: state.curveIdCounter++,
+    expr: label,
+    type: 'data',
+    dataPoints: dataPoints,
+    color: colors[state.curves2D.length % colors.length],
+    visible: true,
+  });
+  state.selectedIdx = state.curves2D.length - 1;
+  renderCurveList2D();
+  render();
+  showToast(`已导入 ${dataPoints.length} 个数据点 📊`);
+}
+
+// 导入CSV按钮
+document.getElementById('importCsvBtn').addEventListener('click', () => {
+  document.getElementById('csvFileInput').click();
+});
+
+document.getElementById('csvFileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const dataPoints = parseCSV(ev.target.result);
+    if (dataPoints.length === 0) {
+      showToast('未找到有效数据，请检查CSV格式 😿');
+      return;
+    }
+    addDataCurve(dataPoints, file.name.replace(/\.csv$/i, ''));
+  };
+  reader.readAsText(file);
+  // 重置input，允许重复导入同一文件
+  e.target.value = '';
+});
+
+// 示例数据按钮
+document.getElementById('sampleDataBtn').addEventListener('click', () => {
+  const dataPoints = [];
+  for (let x = -5; x <= 5; x += 0.5) {
+    dataPoints.push({ x, y: x * x });
+  }
+  addDataCurve(dataPoints, 'y=x² (采样)');
+});
+
+// 窗口大小变化
+window.addEventListener('resize', () => {
+  if (state.mode === '2d') {
+    render();
+  } else if (threeRenderer && threeCamera) {
+    const w = canvasArea.clientWidth;
+    const h = canvasArea.clientHeight;
+    threeRenderer.setSize(w, h);
+    threeCamera.aspect = w / h;
+    threeCamera.updateProjectionMatrix();
+  }
+  if (window.innerWidth > 768) sidebar.classList.remove('open');
+});
+
+// ============ 初始渲染 ============
+applyTheme();
+renderCurveList2D();
+renderCurveList3D();
+resizeCanvas();
+render();
+</script>
+</body>
+</html>
